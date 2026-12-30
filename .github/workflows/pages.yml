@@ -1,0 +1,31 @@
+name: Publish TM Photo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL --retry 3 https://github.com/IT-BAER/photobaer/releases/download/v0.7.0/photobaer-v0.7.0.zip -o release.zip
+          curl -fsSL --retry 3 https://codeload.github.com/IT-BAER/photobaer/zip/766e90cf63a952cf50f396b433e384f45ba5eb36 -o upstream.zip
+          python3 build.py
+          node --check public/sw.js
+          node --input-type=module --check < public/assets/index-sdw56yFJ.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
