@@ -53,6 +53,48 @@ for f in ['LICENSE','upstream.zip','build.py']:
 <a href="upstream.zip">Complete upstream source</a> · <a href="build.py">Changes and build script</a> · <a href="{repo}">Build instructions</a> · <a href="LICENSE">AGPL-3.0-only</a> · <a href="licenses/third-party.txt">Third-party notices</a>
 <h2 id="privacy">Privacy</h2>Documents are processed in the browser. Autosaved data can persist on this device. GitHub Pages serves the site. Optional downloads and integrations may contact external services.
 <h2 id="terms">Terms</h2>Distributed under the GNU AGPL v3 without warranty. Keep backup copies of original documents.""")
+# Route external image files to Place Embedded before the window-level Open handler.
+# These bindings are for the pinned 0.7.0 release only. Fail closed on bundle changes.
+def drop_images(s):
+ anchor='className:`app screen-${se}`,'
+ assert s.count(anchor)==1 and 'q.call(`placeSmart`' in s and 'function is(e,t){let n=Di.current' in s
+ return s.replace(anchor,anchor+r"""
+ onDropCapture: event => {
+   if (!J || !event.target.closest('.stage,.layers-panel')) return;
+   const files = Array.from(event.dataTransfer.files);
+   if (!files.length || !files.every(f => /\.(png|jpe?g|jfif|webp|bmp|gif|avif|ico)$/i.test(f.name)
+       || /^image\/(png|jpeg|webp|bmp|gif|avif)$/i.test(f.type))) return;
+   event.preventDefault();
+   event.stopPropagation();
+   if (Li.current) { Y('Finish the current transform before dropping an image.'); return; }
+   const root = event.currentTarget;
+   if (root.dataset.placing) return;
+   root.dataset.placing = '1';
+   (async () => {
+     try {
+       for (const file of files) {
+         if (Di.current?.key !== J.key) return;
+         const above = Ki.current?.id ?? 0;
+         let success = false;
+         await $('Placing ' + file.name + '…', async () => {
+           const result = await q.call('placeSmart',above,file,false,null);
+           success = true;
+           return result;
+         }, Zo);
+         if (!success) break;
+       }
+     } finally { delete root.dataset.placing; }
+   })().catch(error=>Y(error.message));
+ },
+ """)
+old='index-sdw56yFJ.js'
+edit('assets/'+old,drop_images)
+entry=out/'assets'/old
+new='index-'+hashlib.sha256(entry.read_bytes()).hexdigest()[:16]+'.js'
+entry.rename(entry.with_name(new))
+for name in ['index.html','precache.json']:
+ edit(name,lambda s:s.replace(old,new))
+edit('info.html',lambda s:s.replace('local source links','local source links and drag-to-place image layers'))
 for f in json.loads((out/'precache.json').read_text()):
  assert (out/f).is_file(),f
 assert 'type="module"' in (out/'index.html').read_text()

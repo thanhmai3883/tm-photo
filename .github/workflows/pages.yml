@@ -22,7 +22,7 @@ jobs:
           curl -fsSL --retry 3 https://codeload.github.com/IT-BAER/photobaer/zip/766e90cf63a952cf50f396b433e384f45ba5eb36 -o upstream.zip
           python3 build.py
           node --check public/sw.js
-          node --input-type=module --check < public/assets/index-sdw56yFJ.js
+          node --input-type=module --check < public/assets/index-*.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
